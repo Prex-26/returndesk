@@ -90,8 +90,10 @@ export type AddNoteInput = z.infer<typeof AddNoteSchema>
 const SortableField = z.enum([
   'createdAt',
   'updatedAt',
+  'reference',
   'customerName',
   'orderNumber',
+  'itemName',
   'status',
   'reason',
 ])

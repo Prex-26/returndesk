@@ -53,10 +53,13 @@ afterEach(async () => {
 // Test data factory
 // ---------------------------------------------------------------------------
 
+// Use a run-specific prefix so records from previous test runs never block
+// the partial unique index (which only blocks OPEN/IN_REVIEW/APPROVED rows).
+const RUN = Date.now()
 let seq = 0
 function uniqueOrder() {
   seq++
-  return { orderNumber: `ORD-TEST-${seq}`, orderItemId: `ITEM-TEST-${seq}` }
+  return { orderNumber: `ORD-T${RUN}-${seq}`, orderItemId: `ITEM-T${RUN}-${seq}` }
 }
 
 const BASE = {
@@ -260,20 +263,25 @@ describe('listRequests', () => {
   })
 
   it('sorts ascending and descending', async () => {
-    const r1 = await createRequest({ ...BASE, ...uniqueOrder(), customerName: 'A Name' })
-    const r2 = await createRequest({ ...BASE, ...uniqueOrder(), customerName: 'Z Name' })
+    // Use a unique prefix so q= narrows to only these two records,
+    // making the test robust regardless of how many other records exist.
+    const prefix = `SortTestName-${RUN}`
+    const r1 = await createRequest({ ...BASE, ...uniqueOrder(), customerName: `${prefix}-A` })
+    const r2 = await createRequest({ ...BASE, ...uniqueOrder(), customerName: `${prefix}-Z` })
 
     const asc = await listRequests({
+      q: prefix,
       sortBy: 'customerName',
       sortOrder: 'asc',
       page: 1,
-      pageSize: 100,
+      pageSize: 10,
     })
     const desc = await listRequests({
+      q: prefix,
       sortBy: 'customerName',
       sortOrder: 'desc',
       page: 1,
-      pageSize: 100,
+      pageSize: 10,
     })
 
     const ascIds = asc.data.map((r: { id: string }) => r.id)
