@@ -15,6 +15,7 @@ import {
   formatDateTime,
   isEditable,
   isDeletable,
+  getAllowedTransitions,
 } from '@/lib/types'
 
 type Ctx = { params: Promise<{ id: string }> }
@@ -45,6 +46,7 @@ export default async function RequestDetailPage({ params }: Ctx) {
 
   const editable = isEditable(serialized.status)
   const deletable = isDeletable(serialized.status)
+  const hasActions = getAllowedTransitions(serialized.status).length > 0
 
   return (
     <div className="min-h-screen bg-surface">
@@ -80,8 +82,9 @@ export default async function RequestDetailPage({ params }: Ctx) {
         </div>
 
         <div className="grid gap-5 md:grid-cols-3">
-          {/* Left — details + notes */}
-          <div className="space-y-5 md:col-span-2">
+          {/* Left — details + notes. When there are no actions the right column
+              is absent, so expand to fill the full grid width. */}
+          <div className={`space-y-5 ${hasActions ? 'md:col-span-2' : 'md:col-span-3'}`}>
             {editable ? (
               <EditRequestPanel request={serialized} />
             ) : (
@@ -132,10 +135,12 @@ export default async function RequestDetailPage({ params }: Ctx) {
             </div>
           </div>
 
-          {/* Right — transitions */}
-          <div>
-            <TransitionPanel requestId={id} currentStatus={serialized.status} />
-          </div>
+          {/* Right — transitions (omitted for terminal states so the left column fills the grid) */}
+          {hasActions && (
+            <div>
+              <TransitionPanel requestId={id} currentStatus={serialized.status} />
+            </div>
+          )}
         </div>
       </div>
     </div>
