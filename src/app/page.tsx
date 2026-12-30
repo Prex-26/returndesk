@@ -13,6 +13,19 @@ function str(v: string | string[] | undefined): string | undefined {
   return Array.isArray(v) ? v[0] : v
 }
 
+function TableSkeleton() {
+  return (
+    <div className="rounded-card border border-line-soft bg-paper overflow-hidden shadow-s">
+      <div className="h-11 bg-surface border-b border-line-soft" />
+      {Array.from({ length: 8 }).map((_, i) => (
+        <div key={i} className="h-12 border-b border-line-soft px-4 flex items-center" style={{ opacity: 1 - i * 0.08 }}>
+          <div className="h-3 w-24 animate-pulse rounded-full bg-[#eaeaea]" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default async function DashboardPage({ searchParams }: { searchParams: SearchParams }) {
   const raw = await searchParams
   const parsed = ListRequestsSchema.safeParse({
@@ -28,37 +41,46 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
   const result = await listRequests(query)
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Header */}
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">ReturnDesk</h1>
+    <div className="min-h-screen bg-paper">
+      {/* Top header bar */}
+      <header className="sticky top-0 z-10 h-14 bg-paper border-b border-line-soft flex items-center justify-between px-4 sm:px-6 shadow-s">
+        <div className="flex items-center gap-2.5">
+          <span className="h-5 w-1.5 rounded-full bg-brand" aria-hidden />
+          <span className="font-semibold text-[15px] text-ink tracking-tight">ReturnDesk</span>
+        </div>
         <Link
           href="/requests/new"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+          className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-4 rounded-btn bg-brand text-ink text-sm font-semibold shadow-cta hover:bg-brand-hover transition-colors"
         >
-          <Plus className="h-4 w-4" /> New request
+          <Plus className="h-4 w-4" />
+          <span className="hidden sm:inline">New request</span>
+          <span className="sm:hidden">New</span>
         </Link>
-      </div>
+      </header>
 
-      {/* Filters — wrapped in Suspense because useSearchParams() requires it */}
-      <div className="mb-4">
-        <Suspense>
-          <SearchAndFilters
-            initialQ={str(raw.q)}
-            initialStatus={str(raw.status)}
-            initialReason={str(raw.reason)}
-          />
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        {/* Search + filters */}
+        <div className="mb-4">
+          <Suspense>
+            <SearchAndFilters
+              initialQ={str(raw.q)}
+              initialStatus={str(raw.status)}
+              initialReason={str(raw.reason)}
+            />
+          </Suspense>
+        </div>
+
+        {/* Table */}
+        <Suspense fallback={<TableSkeleton />}>
+          <RequestsTable requests={result.data as never} />
         </Suspense>
-      </div>
 
-      {/* Table / cards */}
-      <RequestsTable requests={result.data as never} />
-
-      {/* Pagination */}
-      <div className="mt-4">
-        <Suspense>
-          <PaginationBar pagination={result.pagination} />
-        </Suspense>
+        {/* Pagination */}
+        <div className="mt-4">
+          <Suspense>
+            <PaginationBar pagination={result.pagination} />
+          </Suspense>
+        </div>
       </div>
     </div>
   )

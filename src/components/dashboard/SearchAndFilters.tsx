@@ -7,6 +7,9 @@ import { type ReturnStatus, type ReturnReason, STATUS_LABELS, REASON_LABELS } fr
 const ALL_STATUSES = Object.keys(STATUS_LABELS) as ReturnStatus[]
 const ALL_REASONS = Object.keys(REASON_LABELS) as ReturnReason[]
 
+const inputBase =
+  'rounded-btn border border-line bg-paper text-sm text-ink placeholder-neutral-700 shadow-s focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink/10 transition-colors min-h-[2.5rem]'
+
 export function SearchAndFilters({
   initialQ,
   initialStatus,
@@ -21,7 +24,6 @@ export function SearchAndFilters({
   const searchParams = useSearchParams()
   const [q, setQ] = useState(initialQ ?? '')
 
-  // Debounce search updates to the URL
   useEffect(() => {
     const timer = setTimeout(() => {
       const p = new URLSearchParams(searchParams.toString())
@@ -50,24 +52,23 @@ export function SearchAndFilters({
   const hasFilters = q || initialStatus || initialReason
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-      {/* Search */}
-      <div className="relative flex-1 min-w-0">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+    <div className="flex flex-wrap items-center gap-3">
+      {/* Search — full width until lg, then grows */}
+      <div className="relative w-full lg:w-auto lg:flex-1">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-700" />
         <input
           type="text"
           placeholder="Search customer, order or reference…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-4 text-sm placeholder-gray-400 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className={`w-full pl-9 pr-4 py-2.5 ${inputBase}`}
         />
       </div>
 
-      {/* Status filter */}
       <select
         value={initialStatus ?? ''}
         onChange={(e) => setFilter('status', e.target.value)}
-        className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+        className={`px-3 py-2.5 min-w-[9rem] ${inputBase}`}
         aria-label="Filter by status"
       >
         <option value="">All statuses</option>
@@ -76,11 +77,10 @@ export function SearchAndFilters({
         ))}
       </select>
 
-      {/* Reason filter */}
       <select
         value={initialReason ?? ''}
         onChange={(e) => setFilter('reason', e.target.value)}
-        className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+        className={`px-3 py-2.5 min-w-[9rem] ${inputBase}`}
         aria-label="Filter by reason"
       >
         <option value="">All reasons</option>
@@ -92,10 +92,11 @@ export function SearchAndFilters({
       {hasFilters && (
         <button
           onClick={clearAll}
-          className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700"
+          className="inline-flex shrink-0 items-center gap-1.5 h-10 px-3 rounded-btn border border-line bg-paper text-sm text-ink-muted hover:text-ink hover:bg-surface transition-colors"
           title="Clear all filters"
         >
-          <X className="h-4 w-4" /> Clear
+          <X className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline text-xs font-medium">Clear</span>
         </button>
       )}
     </div>
