@@ -24,6 +24,7 @@ export function CreateRequestForm() {
     itemName: '',
     quantity: '1',
     reason: '' as ReturnReason | '',
+    issueDescription: '',
   })
 
   function set(field: keyof typeof form, value: string) {
@@ -47,6 +48,7 @@ export function CreateRequestForm() {
           customerName: form.customerName,
           customerEmail: form.customerEmail,
           customerPhone: form.customerPhone,
+          issueDescription: form.issueDescription || undefined,
           orderNumber: form.orderNumber,
           orderItemId: form.orderItemId,
           itemName: form.itemName,
@@ -138,6 +140,24 @@ export function CreateRequestForm() {
               {REASONS.map((r) => <option key={r} value={r}>{REASON_LABELS[r]}</option>)}
             </select>
           </div>
+        </div>
+      </fieldset>
+
+      {/* Issue description */}
+      <fieldset className="rounded-card border border-line-soft bg-paper p-5 shadow-s">
+        <legend className="mb-3 text-sm font-semibold text-ink">Issue description</legend>
+        <div>
+          <label htmlFor="issueDescription" className={labelCls}>
+            Describe the issue — what happened, evidence provided, etc.
+          </label>
+          <textarea
+            id="issueDescription"
+            rows={4}
+            value={form.issueDescription}
+            onChange={(e) => set('issueDescription', e.target.value)}
+            placeholder="e.g. Customer received a cracked item. Photos shared over email confirm visible damage on the base."
+            className="w-full rounded-input border border-line bg-paper px-3 py-2.5 text-sm text-ink placeholder-neutral-700 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink/10 transition-colors resize-none"
+          />
         </div>
       </fieldset>
 

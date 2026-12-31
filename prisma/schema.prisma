@@ -48,8 +48,9 @@ model ReturnRequest {
   itemName       String
   quantity       Int
 
-  reason         ReturnReason
-  status         ReturnStatus @default(OPEN)
+  reason           ReturnReason
+  issueDescription String?
+  status           ReturnStatus @default(OPEN)
 
   resolution      Resolution?
   refundAmount    Decimal?        @db.Decimal(10, 2)

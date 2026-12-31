@@ -107,6 +107,13 @@ export default async function RequestDetailPage({ params }: Ctx) {
                     <dd><ReasonBadge reason={serialized.reason} /></dd>
                   </div>
                 </dl>
+                {/* Issue description — shown when present */}
+                {serialized.issueDescription && (
+                  <div className="border-t border-line-soft px-5 py-4">
+                    <p className="text-xs text-neutral-800 mb-1.5 font-medium">Issue description</p>
+                    <p className="text-sm text-ink whitespace-pre-wrap">{serialized.issueDescription}</p>
+                  </div>
+                )}
               </div>
             )}
 

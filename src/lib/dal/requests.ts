@@ -154,6 +154,7 @@ export async function createRequest(input: CreateRequestInput) {
         itemName: input.itemName,
         quantity: input.quantity,
         reason: input.reason,
+        issueDescription: input.issueDescription ?? null,
       },
       include: { notes: true },
     })
@@ -179,6 +180,7 @@ export async function updateRequest(id: string, input: UpdateRequestInput) {
   if (input.itemName !== undefined) data.itemName = input.itemName
   if (input.quantity !== undefined) data.quantity = input.quantity
   if (input.reason !== undefined) data.reason = input.reason
+  if ('issueDescription' in input) data.issueDescription = input.issueDescription ?? null
 
   const updated = await prisma.returnRequest.update({
     where: { id },

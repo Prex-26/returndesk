@@ -26,6 +26,7 @@ export function EditRequestPanel({ request }: { request: SerializedRequest }) {
     itemName: request.itemName,
     quantity: String(request.quantity),
     reason: request.reason,
+    issueDescription: request.issueDescription ?? '',
   })
 
   function set(field: keyof typeof form, value: string) {
@@ -51,6 +52,7 @@ export function EditRequestPanel({ request }: { request: SerializedRequest }) {
           itemName: form.itemName || undefined,
           quantity: qty,
           reason: form.reason,
+          issueDescription: form.issueDescription || null,
         }),
       })
       if (res.ok) {
@@ -134,6 +136,16 @@ export function EditRequestPanel({ request }: { request: SerializedRequest }) {
               <select id="reason-edit" value={form.reason} onChange={(e) => set('reason', e.target.value)} className={inputCls}>
                 {REASONS.map((r) => <option key={r} value={r}>{REASON_LABELS[r]}</option>)}
               </select>
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="issueDescription-edit" className={labelCls}>Issue description</label>
+              <textarea
+                id="issueDescription-edit"
+                rows={3}
+                value={form.issueDescription}
+                onChange={(e) => set('issueDescription', e.target.value)}
+                className="w-full rounded-input border border-line bg-paper px-3 py-2.5 text-sm text-ink placeholder-neutral-700 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink/10 transition-colors resize-none"
+              />
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-1">

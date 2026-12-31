@@ -38,6 +38,7 @@ export const CreateRequestSchema = z.object({
     .int('Quantity must be a whole number')
     .positive('Quantity must be greater than zero'),
   reason: ReturnReasonSchema,
+  issueDescription: z.string().optional(),
 })
 
 export type CreateRequestInput = z.infer<typeof CreateRequestSchema>
@@ -57,6 +58,7 @@ export const UpdateRequestSchema = z
       .positive('Quantity must be greater than zero')
       .optional(),
     reason: ReturnReasonSchema.optional(),
+    issueDescription: z.string().nullable().optional(),
   })
   .refine((d) => Object.keys(d).length > 0, {
     message: 'At least one field must be provided.',

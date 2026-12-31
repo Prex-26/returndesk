@@ -28,6 +28,7 @@ export type SerializedRequest = {
   itemName: string
   quantity: number
   reason: ReturnReason
+  issueDescription: string | null
   status: ReturnStatus
   resolution: Resolution | null
   refundAmount: number | null
