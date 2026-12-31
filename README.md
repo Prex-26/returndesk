@@ -88,28 +88,7 @@ Open [http://localhost:3000](http://localhost:3000)
 4. Paste it into `.env` as `DATABASE_URL`
 5. Run `npx prisma migrate deploy --config prisma7.config.ts`
 
-### Local — Docker
 
-```bash
-docker run -d --name returndesk-db \
-  -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=returndesk \
-  -p 5432:5432 postgres:16
-
-# DATABASE_URL=postgresql://postgres:postgres@localhost:5432/returndesk
-npx prisma migrate deploy --config prisma7.config.ts
-```
-
-### Migrations
-
-| File | What it creates |
-|---|---|
-| `20261230133149_init` | Tables, enums, reference unique index, note composite index |
-| `20261230134220_business_constraints` | Three CHECK constraints + partial unique index (one live request per order item) |
-| `20261231000001_note_status_at_creation` | `statusAtCreation` on Note |
-| `20261231000002_rejection_reason` | `rejectionReason` on ReturnRequest |
-| `20261231000003_issue_description` | `issueDescription` on ReturnRequest |
-
----
 
 ## Seed data
 
