@@ -30,7 +30,7 @@ import {
   NotRemovableError,
   InvalidApprovalError,
 } from '@/lib/errors'
-import { generateReference } from '@/lib/reference'
+import { generateToken } from '@/lib/reference'
 
 // ---------------------------------------------------------------------------
 // Test data factory — run-specific prefix prevents index conflicts across runs
@@ -86,18 +86,15 @@ const BASE = {
 // Reference generation
 // ---------------------------------------------------------------------------
 describe('reference generation', () => {
-  it('generates a reference matching RTN-XXXXXXXX', async () => {
-    const ref = await generateReference(async () => false)
+  it('generates a reference matching RTN-XXXXXXXX', () => {
+    const ref = generateToken()
     expect(ref).toMatch(/^RTN-[A-Z2-9]{8}$/)
   })
 
-  it('retries on collision', async () => {
-    let calls = 0
-    // Return true (collision) for the first call, false (no collision) for the second.
-    const mockExists = async () => { calls++; return calls === 1 }
-    const ref = await generateReference(mockExists)
-    expect(calls).toBe(2)
-    expect(ref).toMatch(/^RTN-/)
+  it('generates unique tokens on consecutive calls', () => {
+    const tokens = new Set(Array.from({ length: 100 }, () => generateToken()))
+    // With 32^8 ≈ 1 trillion possible values, 100 calls should produce 100 unique tokens
+    expect(tokens.size).toBe(100)
   })
 })
 

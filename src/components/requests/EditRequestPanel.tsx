@@ -85,6 +85,7 @@ export function EditRequestPanel({ request }: { request: SerializedRequest }) {
       </div>
 
       {!open ? (
+        <>
         <dl className="divide-y divide-line-soft text-sm">
           {[
             ['Customer', request.customerName],
@@ -102,6 +103,14 @@ export function EditRequestPanel({ request }: { request: SerializedRequest }) {
             </div>
           ))}
         </dl>
+        {/* Issue description — shown below the fields when present */}
+        {request.issueDescription && (
+          <div className="border-t border-line-soft px-5 py-4">
+            <p className="text-xs font-medium text-neutral-800 mb-1.5">Issue description</p>
+            <p className="text-sm text-ink whitespace-pre-wrap">{request.issueDescription}</p>
+          </div>
+        )}
+        </>
       ) : (
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {error && (

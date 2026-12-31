@@ -5,7 +5,7 @@
 import { prisma } from '@/lib/db'
 import { type Prisma, type ReturnStatus, type Resolution } from '@/generated/prisma/client'
 import { type CreateRequestInput, type UpdateRequestInput, type ListRequestsQuery } from '@/lib/validation'
-import { generateReference } from '@/lib/reference'
+import { generateToken } from '@/lib/reference'
 import { DuplicateRequestError, isPrismaUniqueError } from '@/lib/errors'
 
 // ---------------------------------------------------------------------------
@@ -45,28 +45,18 @@ function serializeWithNotes(req: RequestWithNotes) {
 }
 
 // ---------------------------------------------------------------------------
-// Reference generation
-// ---------------------------------------------------------------------------
-
-export async function referenceExists(reference: string): Promise<boolean> {
-  const count = await prisma.returnRequest.count({ where: { reference } })
-  return count > 0
-}
-
-// ---------------------------------------------------------------------------
 // Status counts for dashboard tabs
 // ---------------------------------------------------------------------------
 
 export async function getStatusCounts() {
-  const [groups, total] = await Promise.all([
-    prisma.returnRequest.groupBy({
-      by: ['status'],
-      where: { deletedAt: null },
-      _count: { id: true },
-    }),
-    prisma.returnRequest.count({ where: { deletedAt: null } }),
-  ])
+  // Single groupBy — total is derived from the sum, no extra count(*) needed.
+  const groups = await prisma.returnRequest.groupBy({
+    by: ['status'],
+    where: { deletedAt: null },
+    _count: { id: true },
+  })
   const countMap = new Map(groups.map(g => [g.status as string, g._count.id]))
+  const total = groups.reduce((sum, g) => sum + g._count.id, 0)
   const ALL_STATUSES = ['OPEN', 'IN_REVIEW', 'APPROVED', 'REJECTED', 'COMPLETED'] as const
   return {
     total,
@@ -140,29 +130,39 @@ export async function listRequests(query: ListRequestsQuery) {
 // ---------------------------------------------------------------------------
 
 export async function createRequest(input: CreateRequestInput) {
-  const reference = await generateReference(referenceExists)
-
-  try {
-    const created = await prisma.returnRequest.create({
-      data: {
-        reference,
-        customerName: input.customerName,
-        customerEmail: input.customerEmail ?? null,
-        customerPhone: input.customerPhone ?? null,
-        orderNumber: input.orderNumber,
-        orderItemId: input.orderItemId,
-        itemName: input.itemName,
-        quantity: input.quantity,
-        reason: input.reason,
-        issueDescription: input.issueDescription ?? null,
-      },
-      include: { notes: true },
-    })
-    return serializeWithNotes(created)
-  } catch (e) {
-    if (isPrismaUniqueError(e)) throw new DuplicateRequestError()
-    throw e
+  // Try to INSERT directly — no pre-check round-trip needed.
+  // On P2002 we distinguish which constraint fired:
+  //   "ReturnRequest_reference_key" → reference collision (astronomically rare) → retry
+  //   "ReturnRequest_live_order_item_key" → duplicate live request → surface to caller
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const reference = generateToken()
+    try {
+      const created = await prisma.returnRequest.create({
+        data: {
+          reference,
+          customerName: input.customerName,
+          customerEmail: input.customerEmail ?? null,
+          customerPhone: input.customerPhone ?? null,
+          orderNumber: input.orderNumber,
+          orderItemId: input.orderItemId,
+          itemName: input.itemName,
+          quantity: input.quantity,
+          reason: input.reason,
+          issueDescription: input.issueDescription ?? null,
+        },
+        include: { notes: true },
+      })
+      return serializeWithNotes(created)
+    } catch (e) {
+      if (isPrismaUniqueError(e)) {
+        const target = String((e as { meta?: { target?: unknown } }).meta?.target ?? '')
+        if (target.includes('reference')) continue   // reference clash → retry with new token
+        throw new DuplicateRequestError()             // live-request clash → caller returns 409
+      }
+      throw e
+    }
   }
+  throw new Error('Failed to generate a unique reference after 10 attempts.')
 }
 
 // ---------------------------------------------------------------------------
