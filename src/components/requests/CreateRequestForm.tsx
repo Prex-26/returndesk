@@ -33,6 +33,8 @@ export function CreateRequestForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    if (!form.customerEmail.trim()) { setError('Email is required.'); return }
+    if (!form.customerPhone.trim()) { setError('Phone number is required.'); return }
     if (!form.reason) { setError('Please select a return reason.'); return }
     const qty = parseInt(form.quantity, 10)
     if (!qty || qty < 1) { setError('Quantity must be a positive whole number.'); return }
@@ -43,8 +45,8 @@ export function CreateRequestForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           customerName: form.customerName,
-          customerEmail: form.customerEmail || undefined,
-          customerPhone: form.customerPhone || undefined,
+          customerEmail: form.customerEmail,
+          customerPhone: form.customerPhone,
           orderNumber: form.orderNumber,
           orderItemId: form.orderItemId,
           itemName: form.itemName,
@@ -85,12 +87,16 @@ export function CreateRequestForm() {
             <input id="customerName" required value={form.customerName} onChange={(e) => set('customerName', e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label htmlFor="customerEmail" className={labelCls}>Email</label>
-            <input id="customerEmail" type="email" value={form.customerEmail} onChange={(e) => set('customerEmail', e.target.value)} className={inputCls} />
+            <label htmlFor="customerEmail" className={labelCls}>
+              Email <span aria-hidden className="text-danger">*</span>
+            </label>
+            <input id="customerEmail" type="email" required value={form.customerEmail} onChange={(e) => set('customerEmail', e.target.value)} className={inputCls} />
           </div>
           <div>
-            <label htmlFor="customerPhone" className={labelCls}>Phone</label>
-            <input id="customerPhone" type="tel" value={form.customerPhone} onChange={(e) => set('customerPhone', e.target.value)} className={inputCls} />
+            <label htmlFor="customerPhone" className={labelCls}>
+              Phone <span aria-hidden className="text-danger">*</span>
+            </label>
+            <input id="customerPhone" type="tel" required value={form.customerPhone} onChange={(e) => set('customerPhone', e.target.value)} className={inputCls} />
           </div>
         </div>
       </fieldset>

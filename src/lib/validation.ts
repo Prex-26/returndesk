@@ -28,8 +28,8 @@ export const ResolutionSchema = z.enum(['REFUND', 'REPLACEMENT', 'STORE_CREDIT']
 
 export const CreateRequestSchema = z.object({
   customerName: z.string().min(1, 'Customer name is required'),
-  customerEmail: z.string().email('Invalid email format').optional(),
-  customerPhone: z.string().optional(),
+  customerEmail: z.string().email('Invalid email format').min(1, 'Email is required'),
+  customerPhone: z.string().min(1, 'Phone number is required'),
   orderNumber: z.string().min(1, 'Order number is required'),
   orderItemId: z.string().min(1, 'Order item ID is required'),
   itemName: z.string().min(1, 'Item name is required'),
