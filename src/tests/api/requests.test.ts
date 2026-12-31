@@ -6,7 +6,7 @@
  * which exercises the full backend stack (validation → service → DAL → DB)
  * without network overhead.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest'
 import { Client } from 'pg'
 import {
   createRequest,
@@ -33,6 +33,17 @@ import {
 import { generateReference } from '@/lib/reference'
 
 // ---------------------------------------------------------------------------
+// Test data factory — run-specific prefix prevents index conflicts across runs
+// ---------------------------------------------------------------------------
+
+const RUN = Date.now()
+let seq = 0
+function uniqueOrder() {
+  seq++
+  return { orderNumber: `ORD-T${RUN}-${seq}`, orderItemId: `ITEM-T${RUN}-${seq}` }
+}
+
+// ---------------------------------------------------------------------------
 // Transaction isolation — each test sees a clean slate
 // ---------------------------------------------------------------------------
 
@@ -49,18 +60,19 @@ afterEach(async () => {
   await pgClient.end()
 })
 
-// ---------------------------------------------------------------------------
-// Test data factory
-// ---------------------------------------------------------------------------
+// Delete every request created by this test run so they don't pollute analytics.
+// Prisma uses a separate connection and cannot participate in the pg transaction,
+// so DAL-created records commit permanently — this cleanup corrects that.
+afterAll(async () => {
+  const c = new Client({ connectionString: process.env.DATABASE_URL })
+  await c.connect()
+  const pattern = `ORD-T${RUN}-%`
+  await c.query('DELETE FROM "Note" WHERE "returnRequestId" IN (SELECT id FROM "ReturnRequest" WHERE "orderNumber" LIKE $1)', [pattern])
+  await c.query('DELETE FROM "ReturnRequest" WHERE "orderNumber" LIKE $1', [pattern])
+  await c.end()
+})
 
-// Use a run-specific prefix so records from previous test runs never block
-// the partial unique index (which only blocks OPEN/IN_REVIEW/APPROVED rows).
-const RUN = Date.now()
-let seq = 0
-function uniqueOrder() {
-  seq++
-  return { orderNumber: `ORD-T${RUN}-${seq}`, orderItemId: `ITEM-T${RUN}-${seq}` }
-}
+// (RUN, seq, uniqueOrder are defined above near the lifecycle hooks)
 
 const BASE = {
   customerName: 'Test Customer',
@@ -418,20 +430,21 @@ describe('validateApproval', () => {
 describe('addNote', () => {
   it('adds a note to an OPEN request', async () => {
     const req = await createRequest({ ...BASE, ...uniqueOrder() })
-    const note = await addNote(req.id, 'First note')
+    const note = await addNote(req.id, 'First note', 'OPEN')
     expect(note.content).toBe('First note')
     expect(note.returnRequestId).toBe(req.id)
+    expect(note.statusAtCreation).toBe('OPEN')
   })
 
   it('adds notes at every status', async () => {
     const req = await createRequest({ ...BASE, ...uniqueOrder() })
-    await addNote(req.id, 'Note while OPEN')
+    await addNote(req.id, 'Note while OPEN', 'OPEN')
     await transitionStatus(req.id, 'OPEN', 'IN_REVIEW')
-    await addNote(req.id, 'Note while IN_REVIEW')
+    await addNote(req.id, 'Note while IN_REVIEW', 'IN_REVIEW')
     await transitionStatus(req.id, 'IN_REVIEW', 'APPROVED', 'REFUND', 100)
-    await addNote(req.id, 'Note while APPROVED')
+    await addNote(req.id, 'Note while APPROVED', 'APPROVED')
     await transitionStatus(req.id, 'APPROVED', 'COMPLETED')
-    await addNote(req.id, 'Note while COMPLETED')
+    await addNote(req.id, 'Note while COMPLETED', 'COMPLETED')
 
     const full = await findById(req.id)
     expect(full!.notes).toHaveLength(4)
