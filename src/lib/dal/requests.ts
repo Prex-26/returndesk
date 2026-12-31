@@ -54,6 +54,27 @@ export async function referenceExists(reference: string): Promise<boolean> {
 }
 
 // ---------------------------------------------------------------------------
+// Status counts for dashboard tabs
+// ---------------------------------------------------------------------------
+
+export async function getStatusCounts() {
+  const [groups, total] = await Promise.all([
+    prisma.returnRequest.groupBy({
+      by: ['status'],
+      where: { deletedAt: null },
+      _count: { id: true },
+    }),
+    prisma.returnRequest.count({ where: { deletedAt: null } }),
+  ])
+  const countMap = new Map(groups.map(g => [g.status as string, g._count.id]))
+  const ALL_STATUSES = ['OPEN', 'IN_REVIEW', 'APPROVED', 'REJECTED', 'COMPLETED'] as const
+  return {
+    total,
+    byStatus: ALL_STATUSES.map(s => ({ status: s, count: countMap.get(s) ?? 0 })),
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Reads
 // ---------------------------------------------------------------------------
 

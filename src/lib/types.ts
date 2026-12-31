@@ -62,19 +62,19 @@ export type ApiErrorBody = {
 // ---------------------------------------------------------------------------
 
 export const STATUS_LABELS: Record<ReturnStatus, string> = {
-  OPEN: 'Open',
-  IN_REVIEW: 'In Review',
-  APPROVED: 'Approved',
-  REJECTED: 'Rejected',
-  COMPLETED: 'Completed',
+  OPEN:       'Open',
+  IN_REVIEW:  'In review',
+  APPROVED:   'Approved',
+  REJECTED:   'Rejected',
+  COMPLETED:  'Completed',
 }
 
 export const REASON_LABELS: Record<ReturnReason, string> = {
-  DAMAGED: 'Damaged',
-  WRONG_ITEM: 'Wrong Item',
-  SIZE_ISSUE: 'Size Issue',
-  NOT_AS_DESCRIBED: 'Not As Described',
-  CHANGED_MIND: 'Changed Mind',
+  DAMAGED:          'Damaged',
+  WRONG_ITEM:       'Wrong item',
+  SIZE_ISSUE:       'Size issue',
+  NOT_AS_DESCRIBED: 'Not as described',
+  CHANGED_MIND:     'Changed mind',
 }
 
 export const RESOLUTION_LABELS: Record<Resolution, string> = {
@@ -101,20 +101,47 @@ export function getAllowedTransitions(status: ReturnStatus): ReturnStatus[] {
   return map[status] ?? []
 }
 
+const IST = 'Asia/Kolkata'
+
 export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
+  return new Date(iso).toLocaleDateString('en-IN', {
+    timeZone: IST, day: '2-digit', month: 'short', year: 'numeric',
   })
 }
 
 export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+  return new Date(iso).toLocaleString('en-IN', {
+    timeZone: IST, day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hour12: false,
   })
+}
+
+/**
+ * Returns "Today" / "Yesterday" / "N days ago" plus a short absolute time in IST.
+ * Used in the Raised column of the requests table.
+ */
+export function formatRelativeDate(iso: string): { relative: string; absolute: string } {
+  const date = new Date(iso)
+  // Compare calendar dates in IST using en-CA locale which produces YYYY-MM-DD
+  const dateFmt = new Intl.DateTimeFormat('en-CA', { timeZone: IST, year: 'numeric', month: '2-digit', day: '2-digit' })
+  const dateIST      = dateFmt.format(date)
+  const todayIST     = dateFmt.format(new Date())
+  const yesterdayIST = dateFmt.format(new Date(Date.now() - 86_400_000))
+
+  let relative: string
+  if (dateIST === todayIST)           relative = 'Today'
+  else if (dateIST === yesterdayIST)  relative = 'Yesterday'
+  else {
+    const diffDays = Math.round(
+      (new Date(todayIST).getTime() - new Date(dateIST).getTime()) / 86_400_000,
+    )
+    relative = diffDays > 0 ? `${diffDays} days ago` : 'Today'
+  }
+
+  const absolute = new Intl.DateTimeFormat('en-IN', {
+    timeZone: IST, day: '2-digit', month: 'short',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).format(date)
+
+  return { relative, absolute }
 }
