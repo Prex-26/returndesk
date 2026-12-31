@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { findById } from '@/lib/dal/requests'
+import { AppHeader } from '@/components/AppHeader'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { ReasonBadge } from '@/components/ui/ReasonBadge'
 import { NotesPanel } from '@/components/requests/NotesPanel'
@@ -50,13 +51,7 @@ export default async function RequestDetailPage({ params }: Ctx) {
 
   return (
     <div className="min-h-screen bg-surface">
-      {/* Header */}
-      <header className="sticky top-0 z-10 h-14 bg-paper border-b border-line-soft flex items-center px-4 sm:px-6 shadow-s">
-        <div className="flex items-center gap-2.5">
-          <span className="h-5 w-1.5 rounded-full bg-brand" aria-hidden />
-          <span className="font-semibold text-[15px] text-ink tracking-tight">ReturnDesk</span>
-        </div>
-      </header>
+      <AppHeader />
 
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
         {/* Back link */}

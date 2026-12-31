@@ -98,6 +98,8 @@ const SortableField = z.enum([
   'reason',
 ])
 
+const ISODate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Must be YYYY-MM-DD')
+
 export const ListRequestsSchema = z.object({
   q: z.string().optional(),
   status: ReturnStatusSchema.optional(),
@@ -106,6 +108,9 @@ export const ListRequestsSchema = z.object({
   sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),
   page: z.coerce.number().int().positive().optional().default(1),
   pageSize: z.coerce.number().int().min(1).max(100).optional().default(20),
+  // Optional date range — used by analytics drill-through links
+  createdFrom: ISODate.optional(),
+  createdTo: ISODate.optional(),
 })
 
 export type ListRequestsQuery = z.infer<typeof ListRequestsSchema>

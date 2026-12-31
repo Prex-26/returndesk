@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { type SerializedNote, formatDateTime } from '@/lib/types'
+import { StatusBadge } from '@/components/ui/StatusBadge'
 
 export function NotesPanel({ requestId, notes }: { requestId: string; notes: SerializedNote[] }) {
   const router = useRouter()
@@ -44,7 +45,12 @@ export function NotesPanel({ requestId, notes }: { requestId: string; notes: Ser
         <ol className="mb-4 space-y-2">
           {notes.map((note) => (
             <li key={note.id} className="rounded-btn bg-surface px-3 py-2.5">
-              <p className="text-xs text-neutral-800 mb-1">{formatDateTime(note.createdAt)}</p>
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <span className="text-xs text-neutral-800">{formatDateTime(note.createdAt)}</span>
+                {note.statusAtCreation && (
+                  <StatusBadge status={note.statusAtCreation} />
+                )}
+              </div>
               <p className="text-sm text-ink whitespace-pre-wrap">{note.content}</p>
             </li>
           ))}

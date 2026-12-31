@@ -26,7 +26,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     const existing = await findById(id)
     if (!existing) return ApiErrors.notFound()
 
-    const note = await addNote(id, parsed.data.content)
+    const note = await addNote(id, parsed.data.content, existing.status)
     return Response.json(note, { status: 201 })
   } catch {
     return ApiErrors.internal()

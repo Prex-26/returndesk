@@ -1,8 +1,7 @@
-import Link from 'next/link'
-import { Plus } from 'lucide-react'
 import { Suspense } from 'react'
 import { listRequests } from '@/lib/dal/requests'
 import { ListRequestsSchema } from '@/lib/validation'
+import { AppHeader } from '@/components/AppHeader'
 import { RequestsTable } from '@/components/dashboard/RequestsTable'
 import { SearchAndFilters } from '@/components/dashboard/SearchAndFilters'
 import { PaginationBar } from '@/components/dashboard/PaginationBar'
@@ -29,53 +28,40 @@ function TableSkeleton() {
 export default async function DashboardPage({ searchParams }: { searchParams: SearchParams }) {
   const raw = await searchParams
   const parsed = ListRequestsSchema.safeParse({
-    q: str(raw.q),
-    status: str(raw.status),
-    reason: str(raw.reason),
-    sortBy: str(raw.sortBy),
-    sortOrder: str(raw.sortOrder),
-    page: str(raw.page),
-    pageSize: str(raw.pageSize) ?? '20',
+    q:           str(raw.q),
+    status:      str(raw.status),
+    reason:      str(raw.reason),
+    sortBy:      str(raw.sortBy),
+    sortOrder:   str(raw.sortOrder),
+    page:        str(raw.page),
+    pageSize:    str(raw.pageSize) ?? '20',
+    createdFrom: str(raw.createdFrom),
+    createdTo:   str(raw.createdTo),
   })
   const query = parsed.success ? parsed.data : ListRequestsSchema.parse({})
   const result = await listRequests(query)
 
   return (
     <div className="min-h-screen bg-paper">
-      {/* Top header bar */}
-      <header className="sticky top-0 z-10 h-14 bg-paper border-b border-line-soft flex items-center justify-between px-4 sm:px-6 shadow-s">
-        <div className="flex items-center gap-2.5">
-          <span className="h-5 w-1.5 rounded-full bg-brand" aria-hidden />
-          <span className="font-semibold text-[15px] text-ink tracking-tight">ReturnDesk</span>
-        </div>
-        <Link
-          href="/requests/new"
-          className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-4 rounded-btn bg-brand text-ink text-sm font-semibold shadow-cta hover:bg-brand-hover transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          <span className="hidden sm:inline">New request</span>
-          <span className="sm:hidden">New</span>
-        </Link>
-      </header>
+      <AppHeader />
 
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        {/* Search + filters */}
         <div className="mb-4">
           <Suspense>
             <SearchAndFilters
               initialQ={str(raw.q)}
               initialStatus={str(raw.status)}
               initialReason={str(raw.reason)}
+              initialCreatedFrom={str(raw.createdFrom)}
+              initialCreatedTo={str(raw.createdTo)}
             />
           </Suspense>
         </div>
 
-        {/* Table */}
         <Suspense fallback={<TableSkeleton />}>
           <RequestsTable requests={result.data as never} />
         </Suspense>
 
-        {/* Pagination */}
         <div className="mt-4">
           <Suspense>
             <PaginationBar pagination={result.pagination} />

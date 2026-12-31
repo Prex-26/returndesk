@@ -14,6 +14,7 @@ export type SerializedNote = {
   content: string
   createdAt: string
   returnRequestId: string
+  statusAtCreation: ReturnStatus | null
 }
 
 export type SerializedRequest = {

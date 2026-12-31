@@ -69,12 +69,18 @@ export async function findById(id: string) {
 /** Paginated list with optional search, status/reason filters, and sorting.
  *  All filtering and ordering is executed in PostgreSQL. */
 export async function listRequests(query: ListRequestsQuery) {
-  const { q, status, reason, sortBy, sortOrder, page, pageSize } = query
+  const { q, status, reason, sortBy, sortOrder, page, pageSize, createdFrom, createdTo } = query
+
+  // Build optional createdAt filter — used by analytics drill-through links
+  const createdAtFilter: Prisma.DateTimeFilter = {}
+  if (createdFrom) createdAtFilter.gte = new Date(createdFrom + 'T00:00:00.000Z')
+  if (createdTo) createdAtFilter.lte = new Date(createdTo + 'T23:59:59.999Z')
 
   const where: Prisma.ReturnRequestWhereInput = {
     deletedAt: null,
     ...(status && { status }),
     ...(reason && { reason }),
+    ...(Object.keys(createdAtFilter).length > 0 && { createdAt: createdAtFilter }),
     ...(q && {
       OR: [
         { customerName: { contains: q, mode: 'insensitive' } },
@@ -198,9 +204,9 @@ export async function transitionStatus(
 // Notes
 // ---------------------------------------------------------------------------
 
-export async function addNote(returnRequestId: string, content: string) {
+export async function addNote(returnRequestId: string, content: string, statusAtCreation: ReturnStatus) {
   return prisma.note.create({
-    data: { returnRequestId, content },
+    data: { returnRequestId, content, statusAtCreation },
   })
 }
 
